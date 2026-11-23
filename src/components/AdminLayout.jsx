@@ -15,6 +15,7 @@ import {
 } from '@mui/material'
 import EventSeat from '@mui/icons-material/EventSeat'
 import Home from '@mui/icons-material/Home'
+import Campaign from '@mui/icons-material/Campaign'
 import Web from '@mui/icons-material/Web'
 import Logout from '@mui/icons-material/Logout'
 import MenuIcon from '@mui/icons-material/Menu'
@@ -38,6 +39,7 @@ const NAV_ITEMS = [
   { to: '/admin/fees', label: 'Fees', icon: <Payments /> },
   { to: '/admin/messages', label: 'Messages', icon: <Sms /> },
   { to: '/admin/notification-settings', label: 'Message settings', icon: <NotificationsActive /> },
+  { to: '/admin/notices', label: 'Notice bar', icon: <Campaign /> },
   { to: '/admin/home-page', label: 'Home page', icon: <Web /> },
   { to: '/admin/settings', label: 'Settings', icon: <Settings /> },
 ]

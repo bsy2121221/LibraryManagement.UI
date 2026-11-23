@@ -126,7 +126,8 @@ export default function SettingsPage() {
                     value={values[s.key] ?? ''}
                     onChange={(e) => setValues((v) => ({ ...v, [s.key]: e.target.value }))}
                     type={isNumber ? 'number' : 'text'}
-                    multiline={s.key === 'LibraryAddress'}
+                    multiline={s.key === 'LibraryAddress' || s.key === 'OverdueNoticeMessage'}
+                    minRows={s.key === 'OverdueNoticeMessage' ? 3 : undefined}
                     error={!!fieldError}
                     helperText={
                       fieldError ||

@@ -71,6 +71,8 @@ export const adminSettingsApi = {
 // Student monthly fees (pay = createPaymentOrder, then the same checkout + /payments/verify as booking)
 export const feesApi = {
   mine: () => api.get('/fees/me').then((r) => r.data),
+  // Important popup text + overdue fees; resolves to null when there is nothing to show (API returns 204)
+  overdueNotice: () => api.get('/fees/me/overdue-notice').then((r) => (r.status === 204 ? null : r.data)),
   createPaymentOrder: (id) => api.post(`/fees/${id}/payment-order`).then((r) => r.data),
 }
 
@@ -130,4 +132,17 @@ export const mediaApi = {
       .then((r) => r.data)
   },
   remove: (id) => api.delete(`/admin/media/${id}`),
+}
+
+// Important notices from the admin, shown to everyone in the rotating bar above the navbar
+export const noticesApi = {
+  current: () => api.get('/notices').then((r) => r.data),
+}
+
+export const adminNoticesApi = {
+  getAll: () => api.get('/admin/notices').then((r) => r.data),
+  // body: { message, startDate?, endDate?, isActive, sortOrder }  (dates "yyyy-MM-dd" or null)
+  create: (body) => api.post('/admin/notices', body).then((r) => r.data),
+  update: (id, body) => api.put(`/admin/notices/${id}`, body).then((r) => r.data),
+  remove: (id) => api.delete(`/admin/notices/${id}`),
 }

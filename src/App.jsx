@@ -15,6 +15,7 @@ import SectionsPage from './pages/admin/SectionsPage'
 import FeesPage from './pages/admin/FeesPage'
 import HomePageBuilderPage from './pages/admin/HomePageBuilderPage'
 import MessagesPage from './pages/admin/MessagesPage'
+import NoticesPage from './pages/admin/NoticesPage'
 import NotificationSettingsPage from './pages/admin/NotificationSettingsPage'
 import SettingsPage from './pages/admin/SettingsPage'
 import StudentDetailPage from './pages/admin/StudentDetailPage'
@@ -69,6 +70,7 @@ const router = createBrowserRouter([
           { path: 'fees', element: <FeesPage /> },
           { path: 'messages', element: <MessagesPage /> },
           { path: 'notification-settings', element: <NotificationSettingsPage /> },
+          { path: 'notices', element: <NoticesPage /> },
           { path: 'home-page', element: <HomePageBuilderPage /> },
         ],
       },

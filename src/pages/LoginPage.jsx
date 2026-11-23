@@ -1,8 +1,21 @@
 import { Alert, Box, Button, Container, Link, Paper, Stack, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
 import { Navigate, Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
+import { bookingsApi } from '../api/endpoints'
 import { useAuth } from '../auth/AuthContext'
+import { resetOverdueNotice } from '../components/OverdueNoticeDialog'
 import { getErrorMessage } from '../utils/errors'
+
+// Admin -> admin area; student who already has a seat -> home page; otherwise -> pick a seat
+async function landingPage(user) {
+  if (user.role === 'Admin') return '/admin'
+  try {
+    const booking = await bookingsApi.me()
+    return booking?.status === 'Active' ? '/' : '/seats'
+  } catch {
+    return '/seats'
+  }
+}
 
 export default function LoginPage() {
   const { login, isLoggedIn, isAdmin } = useAuth()
@@ -15,8 +28,10 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  if (isLoggedIn) {
-    return <Navigate to={from || (isAdmin ? '/admin' : '/seats')} replace />
+  // Navigation after a successful login (below) happens before this re-render, so this only catches
+  // a student/admin who opens /login while already logged in
+  if (isLoggedIn && !busy) {
+    return <Navigate to={from || (isAdmin ? '/admin' : '/')} replace />
   }
 
   const handleSubmit = async (event) => {
@@ -24,8 +39,9 @@ export default function LoginPage() {
     setBusy(true)
     setError('')
     try {
+      resetOverdueNotice() // show the important overdue popup again after every login
       const user = await login(mobile.trim(), password)
-      navigate(from || (user.role === 'Admin' ? '/admin' : '/seats'), { replace: true })
+      navigate(from || (await landingPage(user)), { replace: true })
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {

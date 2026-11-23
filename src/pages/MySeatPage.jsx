@@ -27,6 +27,9 @@ export default function MySeatPage() {
 
   useEffect(() => {
     load()
+    // Paid from the overdue popup while this page is open
+    window.addEventListener('fees-changed', load)
+    return () => window.removeEventListener('fees-changed', load)
   }, [load])
 
   if (booking === undefined && !error) {
@@ -122,7 +125,7 @@ export default function MySeatPage() {
                   }}
                   onPaid={(result) => {
                     setMessage(result.message)
-                    load()
+                    window.dispatchEvent(new Event('fees-changed')) // reloads this page and the notice bar
                   }}
                   onProblem={(text) => {
                     setError(text)
