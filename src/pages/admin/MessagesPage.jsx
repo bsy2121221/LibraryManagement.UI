@@ -90,12 +90,12 @@ export default function MessagesPage() {
         </Stack>
       )}
 
-      {mockChannels.length > 0 && (
+      {/* {mockChannels.length > 0 && (
         <Alert severity="info" sx={{ mb: 2 }}>
           Test mode for {mockChannels.map(([c]) => CHANNEL_LABELS[c] ?? c).join(', ')}: messages are only written to the API log, not
           really sent. Set the provider in the API&apos;s appsettings.json (Notifications section) to send for real.
         </Alert>
-      )}
+      )} */}
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 2 }}>
         <TextField
