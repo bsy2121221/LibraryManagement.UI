@@ -1,5 +1,6 @@
 import {
   AppBar,
+  Avatar,
   Box,
   Button,
   Divider,
@@ -15,7 +16,6 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import AccountCircle from "@mui/icons-material/AccountCircle";
 import Close from "@mui/icons-material/Close";
 import GetApp from "@mui/icons-material/GetApp";
 import LocalLibrary from "@mui/icons-material/LocalLibrary";
@@ -30,6 +30,7 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import { usePublicSettings } from "../hooks/usePublicSettings";
 import { usePwaInstall } from "../hooks/usePwaInstall";
+import { initials, uploadUrl } from "../utils/uploads";
 import NoticeBar from "./NoticeBar";
 import OverdueNoticeDialog from "./OverdueNoticeDialog";
 import SiteFooter from "./SiteFooter";
@@ -65,6 +66,44 @@ export default function PublicLayout() {
     ...(isLoggedIn && !isAdmin ? [{ to: "/my-seat", label: "My seat" }] : []),
     ...(isAdmin ? [{ to: "/admin", label: "Admin" }] : []),
   ];
+
+  const photoSrc = uploadUrl(user?.photoUrl) || undefined;
+  const accountMenu = isLoggedIn ? (
+    <Menu
+      anchorEl={menuAnchor}
+      open={!!menuAnchor}
+      onClose={() => setMenuAnchor(null)}
+      anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      transformOrigin={{ vertical: "top", horizontal: "right" }}
+    >
+      <MenuItem disabled sx={{ opacity: "1 !important", whiteSpace: "normal" }}>
+        {user.fullName} ({user.mobile})
+      </MenuItem>
+      {!isAdmin && (
+        <MenuItem
+          component={RouterLink}
+          to="/profile"
+          onClick={() => setMenuAnchor(null)}
+        >
+          My profile
+        </MenuItem>
+      )}
+      <MenuItem onClick={handleLogout}>Log out</MenuItem>
+    </Menu>
+  ) : null;
+
+  const accountButton = isLoggedIn ? (
+    <IconButton
+      color="primary"
+      onClick={(e) => setMenuAnchor(e.currentTarget)}
+      aria-label="Account"
+      sx={{ p: 0.5 }}
+    >
+      <Avatar src={photoSrc} alt={user.fullName} sx={{ width: 36, height: 36, fontSize: 14 }}>
+        {initials(user.fullName)}
+      </Avatar>
+    </IconButton>
+  ) : null;
 
   const brand = (
     <>
@@ -166,23 +205,8 @@ export default function PublicLayout() {
                 )}
                 {isLoggedIn ? (
                   <>
-                    <IconButton
-                      color="primary"
-                      onClick={(e) => setMenuAnchor(e.currentTarget)}
-                      aria-label="Account"
-                    >
-                      <AccountCircle />
-                    </IconButton>
-                    <Menu
-                      anchorEl={menuAnchor}
-                      open={!!menuAnchor}
-                      onClose={() => setMenuAnchor(null)}
-                    >
-                      <MenuItem disabled>
-                        {user.fullName} ({user.mobile})
-                      </MenuItem>
-                      <MenuItem onClick={handleLogout}>Log out</MenuItem>
-                    </Menu>
+                    {accountButton}
+                    {accountMenu}
                   </>
                 ) : (
                   <Button
@@ -197,26 +221,11 @@ export default function PublicLayout() {
               </Box>
             )}
 
-            {isMobile && isLoggedIn && (
-              <IconButton
-                color="primary"
-                onClick={(e) => setMenuAnchor(e.currentTarget)}
-                aria-label="Account"
-              >
-                <AccountCircle />
-              </IconButton>
-            )}
-            {isMobile && isLoggedIn && (
-              <Menu
-                anchorEl={menuAnchor}
-                open={!!menuAnchor}
-                onClose={() => setMenuAnchor(null)}
-              >
-                <MenuItem disabled>
-                  {user.fullName} ({user.mobile})
-                </MenuItem>
-                <MenuItem onClick={handleLogout}>Log out</MenuItem>
-              </Menu>
+            {isMobile && (
+              <>
+                {accountButton}
+                {accountMenu}
+              </>
             )}
           </Toolbar>
         </AppBar>

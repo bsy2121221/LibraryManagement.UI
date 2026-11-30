@@ -24,7 +24,8 @@ export async function openRazorpayCheckout(order) {
 
   return new Promise((resolve, reject) => {
     const checkout = new Razorpay({
-      key: order.keyId,
+      // Prefer key from the create-order response; VITE_RAZORPAY_KEY_ID is a public fallback only
+      key: order.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID,
       order_id: order.orderId,
       amount: order.amountInPaise,
       currency: order.currency,

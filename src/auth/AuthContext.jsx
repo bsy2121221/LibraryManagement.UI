@@ -40,6 +40,13 @@ export function AuthProvider({ children }) {
     clearSession()
   }, [])
 
+  // Merge fields into the cached user after profile / photo edits
+  const updateUser = useCallback((userPatch) => {
+    const current = loadSession()
+    if (!current?.user) return
+    saveSession({ ...current, user: { ...current.user, ...userPatch } })
+  }, [])
+
   const value = useMemo(() => {
     const user = session?.user ?? null
     return {
@@ -49,8 +56,9 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      updateUser,
     }
-  }, [session, login, register, logout])
+  }, [session, login, register, logout, updateUser])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

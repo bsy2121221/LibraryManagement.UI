@@ -130,7 +130,7 @@ export default function AddFeeDialog({ student: fixedStudent, onClose, onAdded }
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
               slotProps={{ inputLabel: { shrink: true } }}
-              helperText="Empty = period start"
+              helperText={`Empty = period end (${formatDate(periodEnd || defaultEnd)})`}
               fullWidth
               disabled={paidAtDesk}
             />

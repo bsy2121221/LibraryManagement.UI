@@ -9,6 +9,16 @@ export const authApi = {
   me: () => api.get('/auth/me').then((r) => r.data),
 }
 
+// Student self-service profile
+export const profileApi = {
+  update: (body) => api.put('/profile', body).then((r) => r.data),
+  uploadPhoto: (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post('/profile/photo', form).then((r) => r.data)
+  },
+}
+
 export const seatMapApi = {
   get: () => api.get('/seat-map').then((r) => r.data),
 }
@@ -60,6 +70,13 @@ export const studentsApi = {
   create: (body) => api.post('/admin/students', body).then((r) => r.data),
   // body: { seatId, startDate?, amount?, paidAtDesk, note? }
   assignSeat: (id, body) => api.post(`/admin/students/${id}/assign-seat`, body).then((r) => r.data),
+  // body: { startDate, endDate? }
+  updateBookingDates: (id, body) => api.put(`/admin/students/${id}/booking-dates`, body).then((r) => r.data),
+  uploadPhoto: (id, file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post(`/admin/students/${id}/photo`, form).then((r) => r.data)
+  },
 }
 
 export const adminSettingsApi = {
@@ -83,6 +100,8 @@ export const adminFeesApi = {
   markPaid: (id, note) => api.post(`/admin/fees/${id}/mark-paid`, { note: note || null }).then((r) => r.data),
   // body: { studentId, periodStart, periodEnd?, amount?, dueDate?, paidAtDesk, note? }
   create: (body) => api.post('/admin/fees', body).then((r) => r.data),
+  // body: { periodStart, periodEnd } — Due becomes period end
+  updatePeriod: (id, body) => api.put(`/admin/fees/${id}/period`, body).then((r) => r.data),
 }
 
 // Messages to students (queued, sent by the background job every minute)

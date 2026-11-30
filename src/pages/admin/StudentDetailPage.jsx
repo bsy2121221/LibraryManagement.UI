@@ -1,5 +1,6 @@
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Chip,
@@ -27,19 +28,23 @@ import {
   Typography,
 } from '@mui/material'
 import ArrowBack from '@mui/icons-material/ArrowBack'
+import Edit from '@mui/icons-material/Edit'
 import Key from '@mui/icons-material/Key'
 import PersonRemove from '@mui/icons-material/PersonRemove'
+import PhotoCamera from '@mui/icons-material/PhotoCamera'
 import Save from '@mui/icons-material/Save'
 import SwapHoriz from '@mui/icons-material/SwapHoriz'
 import EventSeat from '@mui/icons-material/EventSeat'
 import Add from '@mui/icons-material/Add'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link as RouterLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { notificationsApi, studentsApi } from '../../api/endpoints'
 import { getErrorMessage, getFieldErrors } from '../../utils/errors'
 import { FEE_STATUS_CHIPS, formatDate, formatDateTime, formatMoney, formatPeriod } from '../../utils/format'
+import { initials, toDateInputValue, uploadUrl } from '../../utils/uploads'
 import AddFeeDialog from './AddFeeDialog'
 import AssignSeatDialog from './AssignSeatDialog'
+import EditFeePeriodDialog from './EditFeePeriodDialog'
 import MarkPaidDialog from './MarkPaidDialog'
 import MessagesTable from './MessagesTable'
 import MoveSeatDialog from './MoveSeatDialog'
@@ -59,6 +64,7 @@ const toForm = (profile) => ({
   gender: profile.gender ?? '',
   address: profile.address ?? '',
   isActive: profile.isActive,
+  joinDate: toDateInputValue(profile.createdAt),
 })
 
 export default function StudentDetailPage() {
@@ -66,6 +72,7 @@ export default function StudentDetailPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
+  const photoInputRef = useRef(null)
   // Shown once right after the admin registered this student, so the password can be told to them
   const [created, setCreated] = useState(location.state?.created ?? null)
   const [detail, setDetail] = useState(null)
@@ -74,11 +81,13 @@ export default function StudentDetailPage() {
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
   const [saving, setSaving] = useState(false)
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [tab, setTab] = useState(0)
   const [dialog, setDialog] = useState(() => (searchParams.get('assign') === '1' ? 'assign' : null)) // 'move' | 'release' | 'password' | 'assign' | 'fee'
   // Fee start date the admin picked while adding the student (used once by the first 'assign seat' dialog)
   const [feeStartDate, setFeeStartDate] = useState(() => searchParams.get('feeStart'))
   const [payingFee, setPayingFee] = useState(null)
+  const [editingFee, setEditingFee] = useState(null)
   const [messages, setMessages] = useState(null)
 
   const applyDetail = useCallback((data) => {
@@ -143,13 +152,39 @@ export default function StudentDetailPage() {
     setSaving(true)
     setError('')
     try {
-      applyDetail(await studentsApi.update(profile.id, { ...form, email: form.email.trim() || null }))
+      applyDetail(
+        await studentsApi.update(profile.id, {
+          fullName: form.fullName,
+          mobile: form.mobile,
+          email: form.email.trim() || null,
+          gender: form.gender,
+          address: form.address,
+          isActive: form.isActive,
+          joinDate: form.joinDate,
+        }),
+      )
       setToast('Student saved')
     } catch (err) {
       setFieldErrors(getFieldErrors(err))
       setError(getErrorMessage(err))
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handlePhoto = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setUploadingPhoto(true)
+    setError('')
+    try {
+      applyDetail(await studentsApi.uploadPhoto(profile.id, file))
+      setToast('Photo updated')
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setUploadingPhoto(false)
     }
   }
 
@@ -173,6 +208,9 @@ export default function StudentDetailPage() {
         <IconButton component={RouterLink} to="/admin/students" aria-label="Back to students">
           <ArrowBack />
         </IconButton>
+        <Avatar src={uploadUrl(profile.photoUrl) || undefined} sx={{ width: 40, height: 40 }}>
+          {initials(profile.fullName)}
+        </Avatar>
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
           {profile.fullName}
         </Typography>
@@ -201,6 +239,22 @@ export default function StudentDetailPage() {
             Details
           </Typography>
           <Stack spacing={2}>
+            <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+              <Avatar src={uploadUrl(profile.photoUrl) || undefined} sx={{ width: 72, height: 72 }}>
+                {initials(profile.fullName)}
+              </Avatar>
+              <Box>
+                <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={handlePhoto} />
+                <Button
+                  size="small"
+                  startIcon={<PhotoCamera />}
+                  onClick={() => photoInputRef.current?.click()}
+                  disabled={uploadingPhoto}
+                >
+                  {uploadingPhoto ? 'Uploading…' : profile.photoUrl ? 'Change photo' : 'Add photo'}
+                </Button>
+              </Box>
+            </Stack>
             <TextField label="Full name" required {...fieldProps('fullName')} />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField label="Mobile (login)" required {...fieldProps('mobile')} />
@@ -218,6 +272,14 @@ export default function StudentDetailPage() {
               <MenuItem value="Female">Female</MenuItem>
             </TextField>
             <TextField label="Address" multiline minRows={2} required {...fieldProps('address')} />
+            <TextField
+              label="Join date"
+              type="date"
+              required
+              {...fieldProps('joinDate')}
+              slotProps={{ inputLabel: { shrink: true } }}
+              helperText={fieldErrors.joinDate || 'Admin only. Shown to the student as join date.'}
+            />
             <FormControlLabel
               control={<Switch checked={form.isActive} onChange={setField('isActive')} disabled={!!currentBooking && form.isActive} />}
               label={
@@ -227,8 +289,7 @@ export default function StudentDetailPage() {
               }
             />
             <Typography variant="caption" color="text.secondary">
-              Registered {formatDateTime(profile.createdAt)}
-              {profile.updatedAt && ` · last changed ${formatDateTime(profile.updatedAt)}`}
+              {profile.updatedAt && `Last changed ${formatDateTime(profile.updatedAt)}`}
             </Typography>
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
               <Button onClick={() => applyDetail(detail)} disabled={!isDirty || saving}>
@@ -417,11 +478,18 @@ export default function StudentDetailPage() {
                         )}
                       </TableCell>
                       <TableCell align="right">
-                        {f.isPayable && (
-                          <Button size="small" onClick={() => setPayingFee(f)}>
-                            Record payment
-                          </Button>
-                        )}
+                        <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
+                          {f.status !== 'Cancelled' && (
+                            <Button size="small" startIcon={<Edit />} onClick={() => setEditingFee(f)}>
+                              Period
+                            </Button>
+                          )}
+                          {f.isPayable && (
+                            <Button size="small" onClick={() => setPayingFee(f)}>
+                              Record payment
+                            </Button>
+                          )}
+                        </Stack>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -458,6 +526,17 @@ export default function StudentDetailPage() {
           onDone={() => {
             setPayingFee(null)
             setToast('Payment recorded. The student will get a confirmation message.')
+            load()
+          }}
+        />
+      )}
+      {editingFee && (
+        <EditFeePeriodDialog
+          fee={editingFee}
+          onClose={() => setEditingFee(null)}
+          onSaved={(message) => {
+            setEditingFee(null)
+            setToast(message)
             load()
           }}
         />

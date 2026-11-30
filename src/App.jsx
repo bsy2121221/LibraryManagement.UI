@@ -8,6 +8,7 @@ import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import MySeatPage from './pages/MySeatPage'
+import ProfilePage from './pages/ProfilePage'
 import SeatsPage from './pages/SeatsPage'
 import BookingsPage from './pages/admin/BookingsPage'
 import SectionDesignerPage from './pages/admin/SectionDesignerPage'
@@ -48,6 +49,7 @@ const router = createBrowserRouter([
         children: [
           { path: '/checkout/:bookingId', element: <CheckoutPage /> },
           { path: '/my-seat', element: <MySeatPage /> },
+          { path: '/profile', element: <ProfilePage /> },
         ],
       },
       { path: '*', element: <NotFound /> },
