@@ -9,7 +9,7 @@ export const authApi = {
   me: () => api.get('/auth/me').then((r) => r.data),
 }
 
-// Student self-service profile
+// Self-service profile (student + admin)
 export const profileApi = {
   update: (body) => api.put('/profile', body).then((r) => r.data),
   uploadPhoto: (file) => {
@@ -17,6 +17,8 @@ export const profileApi = {
     form.append('file', file)
     return api.post('/profile/photo', form).then((r) => r.data)
   },
+  // body: { currentPassword, newPassword }
+  changePassword: (body) => api.post('/profile/change-password', body),
 }
 
 export const seatMapApi = {

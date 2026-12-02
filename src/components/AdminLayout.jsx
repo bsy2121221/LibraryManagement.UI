@@ -1,13 +1,15 @@
 import {
   AppBar,
+  Avatar,
   Box,
-  Button,
   Drawer,
   IconButton,
   List,
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Menu,
+  MenuItem,
   Toolbar,
   Typography,
   useMediaQuery,
@@ -17,7 +19,6 @@ import EventSeat from '@mui/icons-material/EventSeat'
 import Home from '@mui/icons-material/Home'
 import Campaign from '@mui/icons-material/Campaign'
 import Web from '@mui/icons-material/Web'
-import Logout from '@mui/icons-material/Logout'
 import MenuIcon from '@mui/icons-material/Menu'
 import People from '@mui/icons-material/People'
 import School from '@mui/icons-material/School'
@@ -28,6 +29,7 @@ import NotificationsActive from '@mui/icons-material/NotificationsActive'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { initials, uploadUrl } from '../utils/uploads'
 
 const DRAWER_WIDTH = 230
 
@@ -51,12 +53,14 @@ export default function AdminLayout() {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down('md'))
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [menuAnchor, setMenuAnchor] = useState(null)
 
   useEffect(() => {
     setMobileOpen(false)
   }, [location.pathname])
 
   const handleLogout = async () => {
+    setMenuAnchor(null)
     await logout()
     navigate('/')
   }
@@ -99,18 +103,35 @@ export default function AdminLayout() {
           <Typography variant="h6" sx={{ flexGrow: 1, fontWeight: 700, minWidth: 0 }} noWrap>
             Library Admin
           </Typography>
-          <Typography variant="body2" sx={{ mr: { xs: 0, sm: 2 }, display: { xs: 'none', sm: 'block' } }} noWrap>
-            {user?.fullName}
-          </Typography>
-          {isMobile ? (
-            <IconButton color="inherit" aria-label="Log out" onClick={handleLogout}>
-              <Logout />
-            </IconButton>
-          ) : (
-            <Button color="inherit" startIcon={<Logout />} onClick={handleLogout}>
-              Log out
-            </Button>
-          )}
+          <IconButton color="inherit" onClick={(e) => setMenuAnchor(e.currentTarget)} aria-label="Account" sx={{ p: 0.5 }}>
+            <Avatar
+              src={uploadUrl(user?.photoUrl) || undefined}
+              alt={user?.fullName}
+              sx={{ width: 36, height: 36, fontSize: 14, bgcolor: 'primary.dark' }}
+            >
+              {initials(user?.fullName)}
+            </Avatar>
+          </IconButton>
+          <Menu
+            anchorEl={menuAnchor}
+            open={!!menuAnchor}
+            onClose={() => setMenuAnchor(null)}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+          >
+            <MenuItem disabled sx={{ opacity: '1 !important', whiteSpace: 'normal' }}>
+              {user?.fullName} ({user?.mobile})
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                setMenuAnchor(null)
+                navigate('/admin/profile')
+              }}
+            >
+              My profile
+            </MenuItem>
+            <MenuItem onClick={handleLogout}>Log out</MenuItem>
+          </Menu>
         </Toolbar>
       </AppBar>
 

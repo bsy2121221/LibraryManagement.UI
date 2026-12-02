@@ -26,7 +26,7 @@ const toForm = (user) => ({
 })
 
 export default function ProfilePage() {
-  const { user, updateUser } = useAuth()
+  const { user, isAdmin, updateUser } = useAuth()
   const photoInputRef = useRef(null)
   const [form, setForm] = useState(null)
   const [profile, setProfile] = useState(null)
@@ -36,6 +36,9 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' })
+  const [passwordError, setPasswordError] = useState('')
+  const [passwordBusy, setPasswordBusy] = useState(false)
 
   const applyProfile = useCallback(
     (data) => {
@@ -99,7 +102,7 @@ export default function ProfilePage() {
         await profileApi.update({
           fullName: form.fullName,
           email: form.email.trim() || null,
-          address: form.address,
+          address: form.address.trim() || null,
         }),
       )
       setToast('Profile saved')
@@ -127,8 +130,33 @@ export default function ProfilePage() {
     }
   }
 
+  const handleChangePassword = async () => {
+    setPasswordError('')
+    if (passwordForm.newPassword.length < 8) {
+      setPasswordError('New password must be at least 8 characters.')
+      return
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setPasswordError('New password and confirmation do not match.')
+      return
+    }
+    setPasswordBusy(true)
+    try {
+      await profileApi.changePassword({
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword,
+      })
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
+      setToast('Password changed. Other devices have been logged out.')
+    } catch (err) {
+      setPasswordError(getErrorMessage(err))
+    } finally {
+      setPasswordBusy(false)
+    }
+  }
+
   return (
-    <Box sx={{ maxWidth: 640, mx: 'auto' }}>
+    <Box sx={{ maxWidth: 640, mx: isAdmin ? 0 : 'auto' }}>
       <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>
         My profile
       </Typography>
@@ -148,9 +176,11 @@ export default function ProfilePage() {
               <Button size="small" startIcon={<PhotoCamera />} onClick={() => photoInputRef.current?.click()} disabled={uploadingPhoto}>
                 {uploadingPhoto ? 'Uploading…' : profile.photoUrl ? 'Change photo' : 'Add photo'}
               </Button>
-              <Typography variant="caption" display="block" color="text.secondary" sx={{ mt: 0.5 }}>
-                Joined {formatDate(toDateInputValue(profile.createdAt))}
-              </Typography>
+              {profile.createdAt && (
+                <Typography variant="caption" display="block" color="text.secondary" sx={{ mt: 0.5 }}>
+                  Joined {formatDate(toDateInputValue(profile.createdAt))}
+                </Typography>
+              )}
             </Box>
           </Stack>
           <TextField label="Full name" required {...fieldProps('fullName')} />
@@ -160,18 +190,26 @@ export default function ProfilePage() {
               value={profile.mobile ?? ''}
               disabled
               fullWidth
-              helperText="Only the library admin can change your mobile number."
+              helperText={isAdmin ? 'Contact support if you need to change the admin login mobile.' : 'Only the library admin can change your mobile number.'}
             />
             <TextField label="Email" {...fieldProps('email')} />
           </Stack>
+          {!isAdmin && (
+            <TextField
+              label="Gender"
+              value={profile.gender ?? ''}
+              disabled
+              fullWidth
+              helperText="Only the library admin can change gender."
+            />
+          )}
           <TextField
-            label="Gender"
-            value={profile.gender ?? ''}
-            disabled
-            fullWidth
-            helperText="Only the library admin can change gender."
+            label="Address"
+            multiline
+            minRows={2}
+            required={!isAdmin}
+            {...fieldProps('address')}
           />
-          <TextField label="Address" multiline minRows={2} required {...fieldProps('address')} />
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
             <Button
               onClick={() => {
@@ -188,7 +226,62 @@ export default function ProfilePage() {
           </Stack>
         </Stack>
       </Paper>
-      <Snackbar open={!!toast} autoHideDuration={3000} onClose={() => setToast('')} message={toast} />
+
+      <Paper variant="outlined" sx={{ p: 3, mt: 2 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>
+          Change password
+        </Typography>
+        <Stack spacing={2}>
+          {passwordError && (
+            <Alert severity="error" onClose={() => setPasswordError('')}>
+              {passwordError}
+            </Alert>
+          )}
+          <TextField
+            label="Current password"
+            type="password"
+            value={passwordForm.currentPassword}
+            onChange={(e) => setPasswordForm((p) => ({ ...p, currentPassword: e.target.value }))}
+            fullWidth
+            autoComplete="current-password"
+          />
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+            <TextField
+              label="New password"
+              type="password"
+              value={passwordForm.newPassword}
+              onChange={(e) => setPasswordForm((p) => ({ ...p, newPassword: e.target.value }))}
+              fullWidth
+              helperText="At least 8 characters"
+              autoComplete="new-password"
+            />
+            <TextField
+              label="Confirm new password"
+              type="password"
+              value={passwordForm.confirmPassword}
+              onChange={(e) => setPasswordForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+              fullWidth
+              autoComplete="new-password"
+            />
+          </Stack>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <Button
+              variant="contained"
+              onClick={handleChangePassword}
+              disabled={
+                passwordBusy ||
+                !passwordForm.currentPassword ||
+                !passwordForm.newPassword ||
+                !passwordForm.confirmPassword
+              }
+            >
+              {passwordBusy ? 'Saving…' : 'Update password'}
+            </Button>
+          </Box>
+        </Stack>
+      </Paper>
+
+      <Snackbar open={!!toast} autoHideDuration={4000} onClose={() => setToast('')} message={toast} />
     </Box>
   )
 }

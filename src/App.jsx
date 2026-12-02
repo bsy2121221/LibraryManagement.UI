@@ -74,6 +74,7 @@ const router = createBrowserRouter([
           { path: 'notification-settings', element: <NotificationSettingsPage /> },
           { path: 'notices', element: <NoticesPage /> },
           { path: 'home-page', element: <HomePageBuilderPage /> },
+          { path: 'profile', element: <ProfilePage /> },
         ],
       },
     ],

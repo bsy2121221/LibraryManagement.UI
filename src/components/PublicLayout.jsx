@@ -79,15 +79,13 @@ export default function PublicLayout() {
       <MenuItem disabled sx={{ opacity: "1 !important", whiteSpace: "normal" }}>
         {user.fullName} ({user.mobile})
       </MenuItem>
-      {!isAdmin && (
-        <MenuItem
-          component={RouterLink}
-          to="/profile"
-          onClick={() => setMenuAnchor(null)}
-        >
-          My profile
-        </MenuItem>
-      )}
+      <MenuItem
+        component={RouterLink}
+        to={isAdmin ? "/admin/profile" : "/profile"}
+        onClick={() => setMenuAnchor(null)}
+      >
+        My profile
+      </MenuItem>
       <MenuItem onClick={handleLogout}>Log out</MenuItem>
     </Menu>
   ) : null;
