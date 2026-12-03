@@ -7,6 +7,28 @@ import { formatCountdown, formatMoney } from '../utils/format'
 
 const POLL_MS = 3000
 
+// Razorpay's image_url is a tall branded poster with the QR code in a small area near the top.
+// Square region around the QR code, as fractions of the poster's width/height (includes the quiet zone).
+// Measured on a 674x1644 Razorpay poster: QR modules span x 146-525, y 658-1037.
+const POSTER_QR_CROP = { centerX: 0.498, centerY: 0.5155, widthFraction: 0.68 }
+// Only crop images shaped like the poster; a plain square QR image is shown as-is.
+const POSTER_MAX_ASPECT = 0.6
+
+// Percentages of the (square) box, so the crop follows the box when it shrinks on small screens.
+function posterCropStyle(natural) {
+  if (!natural || natural.width / natural.height > POSTER_MAX_ASPECT) return null
+  const { centerX, centerY, widthFraction } = POSTER_QR_CROP
+  const heightRatio = natural.height / natural.width
+  return {
+    position: 'absolute',
+    maxWidth: 'none',
+    width: `${100 / widthFraction}%`,
+    height: 'auto',
+    left: `${-(centerX / widthFraction - 0.5) * 100}%`,
+    top: `${-((centerY * heightRatio) / widthFraction - 0.5) * 100}%`,
+  }
+}
+
 // Default status check (monthly fees): GET /payments/qr/{id}/status
 // Returns { state: 'pending' | 'paid' | 'problem' | 'closed', message }
 // eslint-disable-next-line react/only-export-components
@@ -27,7 +49,7 @@ export async function checkQrPayment(qr) {
 //   onProblem(text)     paid but could not be applied (refund case)
 // If a QR code cannot be created (e.g. under 2 minutes left on the hold) a short note is shown instead;
 // the regular checkout keeps working either way.
-export default function UpiQrPanel({ createQr, checkStatus = checkQrPayment, onPaid, onProblem, size = 220 }) {
+export default function UpiQrPanel({ createQr, checkStatus = checkQrPayment, onPaid, onProblem, size = 280 }) {
   const [qr, setQr] = useState(null)
   const [loading, setLoading] = useState(true)
   const [unavailable, setUnavailable] = useState('')
@@ -36,6 +58,8 @@ export default function UpiQrPanel({ createQr, checkStatus = checkQrPayment, onP
   const [expired, setExpired] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
   const [simulating, setSimulating] = useState(false)
+  const [natural, setNatural] = useState(null)
+  const [showFullPoster, setShowFullPoster] = useState(false)
 
   const done = useRef(false)
   const polling = useRef(false)
@@ -48,6 +72,7 @@ export default function UpiQrPanel({ createQr, checkStatus = checkQrPayment, onP
     setUnavailable('')
     setExpired(false)
     setImageFailed(false)
+    setNatural(null)
     try {
       const created = await callbacks.current.createQr()
       setQr(created)
@@ -143,6 +168,8 @@ export default function UpiQrPanel({ createQr, checkStatus = checkQrPayment, onP
   }
 
   const isMock = qr.provider === 'Mock'
+  const isPoster = posterCropStyle(natural) !== null
+  const cropStyle = showFullPoster ? null : posterCropStyle(natural)
 
   return (
     <Stack spacing={1.5} sx={{ alignItems: 'center', textAlign: 'center' }}>
@@ -156,8 +183,9 @@ export default function UpiQrPanel({ createQr, checkStatus = checkQrPayment, onP
       <Box
         sx={{
           position: 'relative',
-          width: size,
-          height: size,
+          width: '100%',
+          maxWidth: size,
+          aspectRatio: '1',
           border: 1,
           borderColor: 'divider',
           borderRadius: 2,
@@ -178,8 +206,12 @@ export default function UpiQrPanel({ createQr, checkStatus = checkQrPayment, onP
             component="img"
             src={qr.imageUrl}
             alt={`UPI QR code for ${formatMoney(qr.amount, qr.currency)}`}
+            onLoad={(e) => setNatural({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
             onError={() => setImageFailed(true)}
-            sx={{ width: '100%', height: '100%', objectFit: 'contain', opacity: expired ? 0.15 : 1 }}
+            sx={{
+              ...(cropStyle ?? { width: '100%', height: '100%', objectFit: 'contain' }),
+              opacity: !natural ? 0 : expired ? 0.15 : 1,
+            }}
           />
         )}
         {expired && (
@@ -205,9 +237,16 @@ export default function UpiQrPanel({ createQr, checkStatus = checkQrPayment, onP
             Google Pay, PhonePe, Paytm, BHIM or your bank app. This page updates automatically once you pay.
           </Typography>
           {!isMock && qr.imageUrl && (
-            <Link href={qr.imageUrl} target="_blank" rel="noopener noreferrer" variant="caption">
-              Open QR code in a new tab
-            </Link>
+            <Stack direction="row" spacing={2} sx={{ justifyContent: 'center' }}>
+              {isPoster && (
+                <Link component="button" type="button" variant="caption" onClick={() => setShowFullPoster((v) => !v)}>
+                  {showFullPoster ? 'Show large QR code' : 'Show full Razorpay image'}
+                </Link>
+              )}
+              <Link href={qr.imageUrl} target="_blank" rel="noopener noreferrer" variant="caption">
+                Open QR code in a new tab
+              </Link>
+            </Stack>
           )}
           {isMock && (
             <Button size="small" color="success" variant="outlined" onClick={simulatePayment} disabled={simulating}>
