@@ -46,11 +46,19 @@ export const bookingsApi = {
   me: () => api.get('/bookings/me').then((r) => (r.status === 204 ? null : r.data)),
   cancelHold: (id) => api.delete(`/bookings/${id}/hold`),
   createPaymentOrder: (id) => api.post(`/bookings/${id}/payment-order`).then((r) => r.data),
+  // Single-use UPI QR code for the first month's fee (alternative to the checkout); closes when the hold ends
+  createQrCode: (id) => api.post(`/bookings/${id}/qr-code`).then((r) => r.data),
+  // Lightweight status, polled while the QR code is shown
+  status: (id, qrCodeId) => api.get(`/bookings/${id}/status`, { params: { qrCodeId } }).then((r) => r.data),
 }
 
 export const paymentsApi = {
   verify: (body) => api.post('/payments/verify', body).then((r) => r.data),
   failed: (body) => api.post('/payments/failed', body),
+  // UPI QR code: { state: 'Pending' | 'Paid' | 'Closed', outcome, message, booking }
+  qrStatus: (qrCodeId) => api.get(`/payments/qr/${encodeURIComponent(qrCodeId)}/status`).then((r) => r.data),
+  // Payment:Provider = Mock only
+  mockPayQr: (qrCodeId) => api.post(`/payments/qr/${encodeURIComponent(qrCodeId)}/mock-pay`).then((r) => r.data),
 }
 
 export const adminBookingsApi = {
@@ -93,6 +101,8 @@ export const feesApi = {
   // Important popup text + overdue fees; resolves to null when there is nothing to show (API returns 204)
   overdueNotice: () => api.get('/fees/me/overdue-notice').then((r) => (r.status === 204 ? null : r.data)),
   createPaymentOrder: (id) => api.post(`/fees/${id}/payment-order`).then((r) => r.data),
+  // Single-use UPI QR code for the exact fee (poll paymentsApi.qrStatus while it is shown)
+  createQrCode: (id) => api.post(`/fees/${id}/qr-code`).then((r) => r.data),
 }
 
 export const adminFeesApi = {

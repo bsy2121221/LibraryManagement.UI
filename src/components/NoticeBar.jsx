@@ -7,6 +7,7 @@ import { feesApi, noticesApi } from '../api/endpoints'
 import { useAuth } from '../auth/AuthContext'
 import { formatMoney } from '../utils/format'
 import PayButton from './PayButton'
+import ScanQrButton from './ScanQrButton'
 
 // Scrolling (right -> left) ticker above the navbar:
 //   - the student's overdue fee message (admin text from Settings -> Student notices) with a fixed Pay now button,
@@ -223,6 +224,33 @@ export default function NoticeBar() {
           </Box>
         </Box>
 
+        {/* Fixed Pay by UPI QR action */}
+        {nextFee && (
+          <ScanQrButton
+            iconOnly
+            size="small"
+            title={`Pay ${formatMoney(nextFee.amount)} by UPI QR`}
+            sx={{
+              flexShrink: 0,
+              mr: 0.75,
+              bgcolor: '#fff',
+              color: '#c62828',
+              width: 28,
+              height: 28,
+              boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+              '&:hover': { bgcolor: '#ffebee' },
+            }}
+            createQr={() => feesApi.createQrCode(nextFee.id)}
+            onPaid={(result) => {
+              setToast({ severity: 'success', text: result.message || 'Payment received. Thank you!' })
+              window.dispatchEvent(new Event('fees-changed'))
+            }}
+            onProblem={(text) => {
+              setToast({ severity: 'error', text })
+              loadOverdue()
+            }}
+          />
+        )}
         {/* Fixed Pay now action */}
         {nextFee && (
           <PayButton

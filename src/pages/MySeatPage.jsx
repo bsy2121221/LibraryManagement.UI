@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link as RouterLink, useLocation } from 'react-router-dom'
 import { bookingsApi, feesApi } from '../api/endpoints'
 import PayButton from '../components/PayButton'
+import ScanQrButton from '../components/ScanQrButton'
 import { getErrorMessage } from '../utils/errors'
 import { FEE_STATUS_CHIPS, formatDate, formatMoney, formatPeriod } from '../utils/format'
 
@@ -118,6 +119,23 @@ export default function MySeatPage() {
                   </Typography>
                 </Box>
                 <Typography sx={{ fontWeight: 700 }}>{formatMoney(fee.amount)}</Typography>
+                <ScanQrButton
+                  title={`Pay ${formatMoney(fee.amount)} by UPI QR`}
+                  createQr={() => {
+                    setError('')
+                    return feesApi.createQrCode(fee.id)
+                  }}
+                  onPaid={(result) => {
+                    setMessage(result.message)
+                    window.dispatchEvent(new Event('fees-changed')) // reloads this page and the notice bar
+                  }}
+                  onProblem={(text) => {
+                    setError(text)
+                    load()
+                  }}
+                >
+                  QR
+                </ScanQrButton>
                 <PayButton
                   createOrder={() => {
                     setError('')

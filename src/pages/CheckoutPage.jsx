@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { bookingsApi, settingsApi } from '../api/endpoints'
 import PayButton from '../components/PayButton'
+import UpiQrPanel from '../components/UpiQrPanel'
 import { getErrorMessage } from '../utils/errors'
 import { formatCountdown, formatMoney } from '../utils/format'
 
@@ -121,6 +122,27 @@ export default function CheckoutPage() {
 
             {error && <Alert severity="error">{error}</Alert>}
 
+            {/* Option 1: scan a single-use UPI QR code (works from another phone; this page polls for the payment) */}
+            <UpiQrPanel
+              key={booking.id}
+              createQr={() => bookingsApi.createQrCode(booking.id)}
+              checkStatus={async (qr) => {
+                const status = await bookingsApi.status(booking.id, qr.qrCodeId)
+                if (status.isPaid) return { state: 'paid', message: 'Payment successful. Your seat is booked!' }
+                if (status.problem) return { state: 'problem', message: status.problem }
+                return { state: status.status === 'Held' ? 'pending' : 'closed' }
+              }}
+              onPaid={(result) => navigate('/my-seat', { replace: true, state: { message: result.message } })}
+              onProblem={(message) => setSeatLost(message)}
+            />
+
+            <Divider>
+              <Typography variant="body2" color="text.secondary">
+                or pay using a UPI app
+              </Typography>
+            </Divider>
+
+            {/* Option 2: existing Razorpay Checkout flow (unchanged) */}
             <PayButton
               size="large"
               disabled={cancelling}

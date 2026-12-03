@@ -5,6 +5,7 @@ import { feesApi } from '../api/endpoints'
 import { useAuth } from '../auth/AuthContext'
 import { formatDate, formatMoney, formatPeriod } from '../utils/format'
 import PayButton from './PayButton'
+import ScanQrButton from './ScanQrButton'
 
 // Important popup for a student with an overdue fee. Text is written by the admin (Settings -> Student notices).
 // Shown after every login (LoginPage calls resetOverdueNotice) and once per browser tab session otherwise.
@@ -124,6 +125,21 @@ export default function OverdueNoticeDialog() {
               Later
             </Button>
             {/* Fees are paid one at a time, oldest first; the popup stays open until all are paid */}
+            <ScanQrButton
+              color="error"
+              title={`Pay ${formatMoney(notice.fees[0].amount)} by UPI QR`}
+              createQr={() => {
+                setError('')
+                return feesApi.createQrCode(notice.fees[0].id)
+              }}
+              onPaid={handlePaid}
+              onProblem={(text) => {
+                setError(text)
+                load()
+              }}
+            >
+              Scan QR
+            </ScanQrButton>
             <PayButton
               color="error"
               createOrder={() => {
